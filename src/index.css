@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Gilda Display", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Lexend", "Lato", ui-sans-serif, system-ui, sans-serif;
+
+  --color-resort-ivory: #faf7f2;
+  --color-resort-sand: #f7eee3;
+  --color-resort-forest: #2f4137;
+  --color-resort-forest-deep: #24332b;
+  --color-resort-sage: #5a7666;
+  --color-resort-copper: #d39364;
+  --color-resort-dark: #0e0e0e;
+}
+
+:root {
+  --background-white: #faf7f2;
+  --primary-dark: #0e0e0e;
+  --primary: #2f4137;
+  --subtitle-text: #d39364;
+  --paragraph-green: #5a7666;
+  --primary-light: #f7eee3;
+  --white: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  background-color: #faf7f2;
+  color: #2f4137;
+}
+
+body {
+  background-color: #faf7f2;
+  color: #2f4137;
+  font-family: var(--font-sans);
+  font-weight: 300;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+::selection {
+  background-color: #2f4137;
+  color: #faf7f2;
+}
+
+/* Resort 128 Signature Primary Button */
+.resort-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid #2f4137;
+  background-color: #2f4137;
+  color: #ffffff;
+  text-align: center;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  padding: 16px 32px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.resort-btn-primary:hover {
+  background-color: transparent;
+  color: #2f4137;
+  border-color: #2f4137;
+}
+
+.resort-btn-copper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid #d39364;
+  background-color: #d39364;
+  color: #ffffff;
+  text-align: center;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  padding: 16px 32px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.resort-btn-copper:hover {
+  background-color: transparent;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.resort-btn-outline-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(250, 247, 242, 0.55);
+  background-color: transparent;
+  color: #faf7f2;
+  text-align: center;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  padding: 16px 32px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.resort-btn-outline-light:hover {
+  background-color: #faf7f2;
+  color: #2f4137;
+  border-color: #faf7f2;
+}
+
+/* Custom utility for scrollbar hiding in horizontal strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

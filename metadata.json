@@ -1,0 +1,8 @@
+{
+  "name": "prototipo hoteles",
+  "description": "Sitio web oficial multi-página para Hotel Boutique y Cabañas Premium con motor visual de reservas, experiencias turísticas y galería inmersiva.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
