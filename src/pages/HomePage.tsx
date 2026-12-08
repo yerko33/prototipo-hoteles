@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ACCOMMODATIONS, SERVICES_LIST, TESTIMONIALS } from '../data/mockData';
 import { SafeImage } from '../components/SafeImage';
+import { IMAGES } from '../assets/images';
 
 interface HomePageProps {
   onNavigate: (path: string, hash?: string) => void;
@@ -86,7 +87,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* Background Media */}
         <div className="absolute inset-0 z-0">
           <SafeImage
-            src="/src/assets/images/hero_resort_sanctuary_1796528120223.jpg"
+            src={IMAGES.heroResortSanctuary}
             alt="Hotel Boutique & Cabañas Premium Nativa"
             className="w-full h-full object-cover object-center"
           />
@@ -310,7 +311,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             >
               <div className="w-[90%] h-[420px] sm:h-[480px] overflow-hidden">
                 <SafeImage
-                  src="/src/assets/images/about_cabin_interior_1796528120817.jpg"
+                  src={IMAGES.aboutCabinInterior}
                   alt="Interior Suite Bosque Imperial"
                   className="w-full h-full object-cover"
                 />
@@ -319,7 +320,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="w-[68%] sm:w-[70%] bg-[#faf7f2] p-2.5 border border-[#d39364]/30 absolute right-0 bottom-0 shadow-lg">
                 <div className="h-[190px] sm:h-[230px] overflow-hidden">
                   <SafeImage
-                    src="/src/assets/images/about_hot_tub_detail_1796528119932.jpg"
+                    src={IMAGES.aboutHotTubDetail}
                     alt="Hot Tub de Ciprés junto al río"
                     className="w-full h-full object-cover"
                   />
@@ -334,7 +335,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="relative py-24 sm:py-32 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <SafeImage
-            src="/src/assets/images/promo_video_banner_1796528122717.jpg"
+            src={IMAGES.mistyRiverValley}
             alt="Reserva privada Nativa"
             className="w-full h-full object-cover"
           />
@@ -618,7 +619,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="relative py-28 sm:py-36 overflow-hidden text-center text-white">
         <div className="absolute inset-0 z-0">
           <SafeImage
-            src="/src/assets/images/promo_video_banner_1796528122717.jpg"
+            src={IMAGES.promoVideoBanner}
             alt="Escapada en Nativa Hotel Boutique"
             className="w-full h-full object-cover"
           />
@@ -658,10 +659,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                 if (onOpenLightbox) {
                   onOpenLightbox(
                     [
-                      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg',
-                      '/src/assets/images/about_cabin_interior_1796528120817.jpg',
-                      '/src/assets/images/about_hot_tub_detail_1796528119932.jpg',
-                      '/src/assets/images/promo_video_banner_1796528122717.jpg',
+                      IMAGES.heroResortSanctuary,
+                      IMAGES.aboutCabinInterior,
+                      IMAGES.aboutHotTubDetail,
+                      IMAGES.lodgeJacuzziNight,
+                      IMAGES.gourmetBreakfastTerrace,
+                      IMAGES.mistyRiverValley,
                     ],
                     0,
                     'Recorrido Visual Nativa'

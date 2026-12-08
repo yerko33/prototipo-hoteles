@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Compass } from 'lucide-react';
+import { IMAGES } from '../assets/images';
 
 interface SafeImageProps {
   src: string;
@@ -10,7 +11,7 @@ interface SafeImageProps {
 
 export const SafeImage: React.FC<SafeImageProps> = ({
   src,
-  fallbackSrc = '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg',
+  fallbackSrc = IMAGES.heroResortSanctuary,
   alt,
   className = '',
 }) => {

@@ -1,4 +1,5 @@
 import { Accommodation, ExtraExperience, GalleryItem, ServiceItem, Testimonial } from '../types';
+import { IMAGES } from '../assets/images';
 
 export const ACCOMMODATIONS: Accommodation[] = [
   // 1. SUITES BOUTIQUE (#suite)
@@ -29,10 +30,10 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Batas de felpa orgánica y pantuflas'
     ],
     images: [
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg',
-      '/src/assets/images/service_spa_wellness_1796528120662.jpg',
-      '/src/assets/images/about_hot_tub_detail_1796528119932.jpg',
-      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg'
+      IMAGES.aboutCabinInterior,
+      IMAGES.suiteFreestandingTub,
+      IMAGES.aboutHotTubDetail,
+      IMAGES.heroResortSanctuary
     ]
   },
   {
@@ -60,9 +61,9 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Caja fuerte digital tamaño laptop'
     ],
     images: [
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg',
-      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg',
-      '/src/assets/images/service_fine_dining_1796528122046.jpg'
+      IMAGES.suiteFreestandingTub,
+      IMAGES.aboutCabinInterior,
+      IMAGES.gourmetBreakfastTerrace
     ]
   },
 
@@ -93,9 +94,9 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Acceso directo al sendero principal'
     ],
     images: [
-      '/src/assets/images/promo_video_banner_1796528122717.jpg',
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg',
-      '/src/assets/images/about_hot_tub_detail_1796528119932.jpg'
+      IMAGES.promoVideoBanner,
+      IMAGES.aboutCabinInterior,
+      IMAGES.aboutHotTubDetail
     ]
   },
   {
@@ -123,9 +124,9 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Selección de juegos de mesa de madera'
     ],
     images: [
-      '/src/assets/images/about_hot_tub_detail_1796528119932.jpg',
-      '/src/assets/images/promo_video_banner_1796528122717.jpg',
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg'
+      IMAGES.mistyRiverValley,
+      IMAGES.riversideWineSunset,
+      IMAGES.aboutHotTubDetail
     ]
   },
 
@@ -156,10 +157,10 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Estacionamiento techado para 2 vehículos grandes'
     ],
     images: [
-      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg',
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg',
-      '/src/assets/images/service_fine_dining_1796528122046.jpg',
-      '/src/assets/images/about_hot_tub_detail_1796528119932.jpg'
+      IMAGES.familyLodgeLiving,
+      IMAGES.heroResortSanctuary,
+      IMAGES.gourmetBreakfastTerrace,
+      IMAGES.aboutHotTubDetail
     ]
   },
   {
@@ -187,9 +188,9 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Acceso preferencial al huerto orgánico del hotel'
     ],
     images: [
-      '/src/assets/images/promo_video_banner_1796528122717.jpg',
-      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg',
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg'
+      IMAGES.heroResortSanctuary,
+      IMAGES.familyLodgeLiving,
+      IMAGES.riversideWineSunset
     ]
   },
 
@@ -221,10 +222,10 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Menú de almohadas de plumón ganso y aromaterapia de lavanda nativa'
     ],
     images: [
-      '/src/assets/images/service_spa_wellness_1796528120662.jpg',
-      '/src/assets/images/about_hot_tub_detail_1796528119932.jpg',
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg',
-      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg'
+      IMAGES.lodgeJacuzziNight,
+      IMAGES.serviceSpaWellness,
+      IMAGES.suiteFreestandingTub,
+      IMAGES.aboutCabinInterior
     ]
   },
   {
@@ -252,9 +253,9 @@ export const ACCOMMODATIONS: Accommodation[] = [
       'Amenities ecológicos de lujo biodegradables con aceites esenciales'
     ],
     images: [
-      '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg',
-      '/src/assets/images/service_spa_wellness_1796528120662.jpg',
-      '/src/assets/images/about_cabin_interior_1796528120817.jpg'
+      IMAGES.aboutHotTubDetail,
+      IMAGES.lodgeJacuzziNight,
+      IMAGES.familyLodgeLiving
     ]
   }
 ];
@@ -303,7 +304,7 @@ export const SERVICES_LIST: ServiceItem[] = [
     extendedDesc: 'Dirigido por el premiado chef Nicolás Braun, Raíces ofrece un viaje sensorial donde el humo de leña de avellano, las murtas frescas, los piñones de araucaria y los pescados de cordillera se transforman en platos memorables. Cada mañana servimos aquí nuestro famoso Desayuno Campesino Gourmet, incluido en todas las reservas directas.',
     schedule: 'Desayuno: 08:30 - 11:00 | Almuerzo: 13:30 - 16:00 | Cena: 19:30 - 22:30',
     priceNote: 'Incluido desayuno reservando directo. Cenas desde $38.000 CLP p/p',
-    image: '/src/assets/images/service_fine_dining_1796528122046.jpg',
+    image: IMAGES.serviceFineDining,
     features: ['Ingredientes 100% orgánicos y de recolección', 'Carta de vinos con más de 80 etiquetas chilenas seleccionadas', 'Opciones veganas, celíacas y vegetarianas gourmet', 'Terraza exterior calefaccionada con vistas al río']
   },
   {
@@ -314,7 +315,7 @@ export const SERVICES_LIST: ServiceItem[] = [
     extendedDesc: 'Nuestro Spa cuenta con piscinas de hidromasaje interior con agua temperada de vertiente, saunas secos construidos en madera de cedro aromático, baño de vapor con aceites esenciales de canelo y salas de masajes individuales o para parejas.',
     schedule: 'Abierto todos los días de 10:00 a 21:00 hrs',
     priceNote: 'Acceso libre a saunas para huéspedes de Suites y Lodges',
-    image: '/src/assets/images/service_spa_wellness_1796528120662.jpg',
+    image: IMAGES.serviceSpaWellness,
     features: ['Masajes con esencias de flores patagónicas', 'Terapia de sonido con cuencos de cuarzo', 'Sauna finlandés panorámico', 'Zona de relajación con tés medicinales ilimitados']
   },
   {
@@ -325,7 +326,7 @@ export const SERVICES_LIST: ServiceItem[] = [
     extendedDesc: 'Ubicadas en rincones escénicos privados a lo largo de la ribera del río y claros del bosque. El contraste entre el aire fresco cordillerano y el agua a 39°C genera una relajación muscular profunda e inigualable. Cada sesión es privada y se prepara con anticipación añadiendo sales minerales y ramas de romero.',
     schedule: 'Sesiones reservables: 12:00, 16:00, 19:30 y 21:30 hrs',
     priceNote: '$45.000 CLP por sesión privada de 2 horas (Incluye espumante)',
-    image: '/src/assets/images/about_hot_tub_detail_1796528119932.jpg',
+    image: IMAGES.aboutHotTubDetail,
     features: ['Agua limpia de vertiente renovada en cada sesión', 'Madera de ciprés con propiedades antimicrobianas naturales', 'Servicio de bar y aperitivos directamente en el deck', 'Iluminación ambiental sutil de velas y linternas']
   },
   {
@@ -336,24 +337,24 @@ export const SERVICES_LIST: ServiceItem[] = [
     extendedDesc: 'Entregamos a cada huésped un mapa detallado de senderos y bastones de trekking de cortesía. Para quienes desean profundizar, ofrecemos expediciones guiadas de avistamiento de aves (chucao, carpintero negro, Martín pescador), paseos en kayak en lagunas cercanas y pesca con mosca con devolución.',
     schedule: 'Senderos autoguiados: Acceso libre 24/7',
     priceNote: 'Senderos gratuitos para huéspedes',
-    image: '/src/assets/images/promo_video_banner_1796528122717.jpg',
+    image: IMAGES.mistyRiverValley,
     features: ['Mirador panorámico de la cascada "El Salto del Coihue"', 'Préstamo gratuito de bicicletas de montaña Trek', 'Mochilas de picnic gourmet preparadas por el restaurante', 'Estaciones de descanso hamacas entre los árboles']
   }
 ];
 
 export const GALLERY_ITEMS: GalleryItem[] = [
-  { id: 'g1', title: 'Suite Bosque Imperial - Atardecer', category: 'alojamientos', url: '/src/assets/images/about_cabin_interior_1796528120817.jpg', aspectRatio: 'wide' },
-  { id: 'g2', title: 'Terraza Cabaña Alpina Los Cipreses', category: 'alojamientos', url: '/src/assets/images/promo_video_banner_1796528122717.jpg', aspectRatio: 'tall' },
-  { id: 'g3', title: 'Piscina & Spa Panorámico de Invierno', category: 'spa', url: '/src/assets/images/service_spa_wellness_1796528120662.jpg', aspectRatio: 'wide' },
-  { id: 'g4', title: 'Restaurante Raíces - Cocina de Autor', category: 'gastronomia', url: '/src/assets/images/service_fine_dining_1796528122046.jpg', aspectRatio: 'sq' },
-  { id: 'g5', title: 'Tina Caliente Exterior Junto al Estero', category: 'spa', url: '/src/assets/images/about_hot_tub_detail_1796528119932.jpg', aspectRatio: 'tall' },
-  { id: 'g6', title: 'Santuario Nativa entre Bosques y Montañas', category: 'entorno', url: '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg', aspectRatio: 'wide' },
-  { id: 'g7', title: 'Lodge Royal Spa & Jacuzzi Nocturno', category: 'alojamientos', url: '/src/assets/images/service_spa_wellness_1796528120662.jpg', aspectRatio: 'sq' },
-  { id: 'g8', title: 'Desayuno Campesino Gourmet en Terraza', category: 'gastronomia', url: '/src/assets/images/service_fine_dining_1796528122046.jpg', aspectRatio: 'wide' },
-  { id: 'g9', title: 'Salón Principal Gran Refugio Familiar', category: 'alojamientos', url: '/src/assets/images/hero_resort_sanctuary_1796528120223.jpg', aspectRatio: 'tall' },
-  { id: 'g10', title: 'Niebla Matinal Cubriendo el Valle Fluvial', category: 'entorno', url: '/src/assets/images/promo_video_banner_1796528122717.jpg', aspectRatio: 'wide' },
-  { id: 'g11', title: 'Detalle Tina Exenta de Baño en Suite', category: 'alojamientos', url: '/src/assets/images/about_cabin_interior_1796528120817.jpg', aspectRatio: 'sq' },
-  { id: 'g12', title: 'Copa al Atardecer en Ribera del Río', category: 'gastronomia', url: '/src/assets/images/about_hot_tub_detail_1796528119932.jpg', aspectRatio: 'wide' }
+  { id: 'g1', title: 'Suite Bosque Imperial - Atardecer', category: 'alojamientos', url: IMAGES.aboutCabinInterior, aspectRatio: 'wide' },
+  { id: 'g2', title: 'Terraza Cabaña Alpina Los Cipreses', category: 'alojamientos', url: IMAGES.promoVideoBanner, aspectRatio: 'tall' },
+  { id: 'g3', title: 'Piscina & Spa Panorámico de Invierno', category: 'spa', url: IMAGES.serviceSpaWellness, aspectRatio: 'wide' },
+  { id: 'g4', title: 'Restaurante Raíces - Cocina de Autor', category: 'gastronomia', url: IMAGES.serviceFineDining, aspectRatio: 'sq' },
+  { id: 'g5', title: 'Tina Caliente Exterior Junto al Estero', category: 'spa', url: IMAGES.aboutHotTubDetail, aspectRatio: 'tall' },
+  { id: 'g6', title: 'Santuario Nativa entre Bosques y Montañas', category: 'entorno', url: IMAGES.heroResortSanctuary, aspectRatio: 'wide' },
+  { id: 'g7', title: 'Lodge Royal Spa & Jacuzzi Nocturno', category: 'alojamientos', url: IMAGES.lodgeJacuzziNight, aspectRatio: 'sq' },
+  { id: 'g8', title: 'Desayuno Campesino Gourmet en Terraza', category: 'gastronomia', url: IMAGES.gourmetBreakfastTerrace, aspectRatio: 'wide' },
+  { id: 'g9', title: 'Salón Principal Gran Refugio Familiar', category: 'alojamientos', url: IMAGES.familyLodgeLiving, aspectRatio: 'tall' },
+  { id: 'g10', title: 'Niebla Matinal Cubriendo el Valle Fluvial', category: 'entorno', url: IMAGES.mistyRiverValley, aspectRatio: 'wide' },
+  { id: 'g11', title: 'Detalle Tina Exenta de Baño en Suite', category: 'alojamientos', url: IMAGES.suiteFreestandingTub, aspectRatio: 'sq' },
+  { id: 'g12', title: 'Copa al Atardecer en Ribera del Río', category: 'gastronomia', url: IMAGES.riversideWineSunset, aspectRatio: 'wide' }
 ];
 
 export const TESTIMONIALS: Testimonial[] = [
