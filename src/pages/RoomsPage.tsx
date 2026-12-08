@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Users, Maximize2, CheckCircle, Calendar, ShieldCheck, Star } from 'lucide-react';
-import { ACCOMMODATIONS } from '../data/mockData';
+import { useHotelCatalog } from '../hooks/useHotelCatalog';
 import { RoomCategory } from '../types';
 import { SafeImage } from '../components/SafeImage';
 
@@ -30,32 +30,33 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
     }
   }, [activeHash]);
 
-  const categories: { id: RoomCategory; title: string; desc: string; badge: string }[] = [
-    {
-      id: 'suite',
-      title: '1. Suites Boutique (#suite)',
-      desc: 'Santuarios íntimos diseñados para parejas (Adults Only). Cuentan con tina exenta panorámica, chimenea ecológica y vistas en altura.',
-      badge: 'Escapada Romántica',
+  const { rooms, roomTypes } = useHotelCatalog();
+
+  const defaultMeta: Record<string, { desc: string; badge: string }> = {
+    suite: {
+      desc: 'Diseñadas exclusivamente para parejas que buscan privacidad total, vistas al bosque virgen y diseño arquitectónico en madera nativa.',
+      badge: 'Romántico & Exclusivo',
     },
-    {
-      id: 'cabanas',
-      title: '2. Cabañas Premium (#cabanas)',
-      desc: 'Arquitectura tradicional sureña en madera noble nativa. Equipadas con cocina gourmet completa, salamandra y quincho privado techado.',
-      badge: 'Arquitectura Nativa',
+    cabanas: {
+      desc: 'Cabañas independientes completamente equipadas en medio del bosque, con tinas calientes (Hot Tubs) privadas y chimenea.',
+      badge: 'Independencia & Confort',
     },
-    {
-      id: 'familiar',
-      title: '3. Refugios Familiares (#familiar)',
-      desc: 'Residencias de gran superficie de 3 dormitorios. Cuentan con amplios recintos comunes y tina caliente exterior exclusiva de uso ilimitado.',
-      badge: 'Grupos & Familias',
+    familiar: {
+      desc: 'Amplios refugios de hasta 3 dormitorios para vivir la aventura del sur en familia o grupos, con quinchos privados.',
+      badge: 'Para Toda la Familia',
     },
-    {
-      id: 'premium',
-      title: '4. Luxury Lodge & Spa (#premium)',
-      desc: 'Nuestra colección de máximo estándar 5 estrellas. Incluyen jacuzzi exterior privado temperado 24/7 y sauna seco infrarrojo en suite.',
-      badge: 'Colección Ultra Luxury',
+    premium: {
+      desc: 'Nuestras propiedades insignia con sauna finlandés privado, jacuzzi temperado y servicios exclusivos all-inclusive.',
+      badge: 'Lujo Incomparable',
     },
-  ];
+  };
+
+  const categories = roomTypes.map((rt) => ({
+    id: rt.slug as RoomCategory,
+    title: rt.label,
+    desc: rt.description || defaultMeta[rt.slug]?.desc || 'Alojamientos exclusivos en el santuario natural Nativa.',
+    badge: defaultMeta[rt.slug]?.badge || 'Colección Nativa',
+  }));
 
   return (
     <div className="bg-[#faf7f2] pb-24">
@@ -98,7 +99,7 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
       {/* Categories Sections */}
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-20 space-y-24">
         {categories.map((catMeta) => {
-          const roomsInCat = ACCOMMODATIONS.filter((r) => r.category === catMeta.id);
+          const roomsInCat = rooms.filter((r) => r.category === catMeta.id);
 
           return (
             <section key={catMeta.id} id={catMeta.id} className="scroll-mt-28 space-y-10">

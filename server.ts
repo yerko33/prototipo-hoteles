@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import { ensureSchema, getSql, hasDatabase } from './lib/db';
 
 dotenv.config();
 
@@ -72,19 +73,145 @@ Responde en máximo 3 o 4 párrafos cortos usando formato Markdown atractivo (ne
   }
 });
 
-// Create booking endpoint
-app.post('/api/reservas', (req, res) => {
-  const booking = {
-    id: `RES-${Math.floor(100000 + Math.random() * 900000)}`,
-    createdAt: new Date().toISOString(),
-    ...req.body
-  };
-  bookings.push(booking);
-  res.status(201).json({ success: true, booking });
+// Public catalog endpoints (from shared Neon Postgres)
+app.get('/api/rooms', async (_req, res) => {
+  try {
+    if (!hasDatabase()) {
+      return res.json({ rooms: [] });
+    }
+    await ensureSchema();
+    const sql = getSql();
+    const rows = await sql`
+      SELECT * FROM rooms
+      WHERE available = TRUE
+      ORDER BY created_at ASC
+    `;
+    const rooms = rows.map((r: any) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      category: r.category,
+      categoryLabel: r.category_label,
+      shortDesc: r.short_desc,
+      fullDesc: r.full_desc,
+      capacity: r.capacity,
+      maxGuests: r.max_guests,
+      sizeSqm: r.size_sqm,
+      bedType: r.bed_type,
+      priceClp: r.price_clp,
+      priceUsd: r.price_usd,
+      equipment: Array.isArray(r.equipment) ? r.equipment : [],
+      badge: r.badge || undefined,
+      images: Array.isArray(r.images) ? r.images : [],
+      viewType: r.view_type,
+      available: r.available,
+    }));
+    return res.json({ rooms });
+  } catch (error) {
+    console.error('Error loading rooms:', error);
+    return res.status(500).json({ error: 'Error loading rooms' });
+  }
 });
 
-app.get('/api/reservas', (req, res) => {
-  res.json({ bookings });
+app.get('/api/room-types', async (_req, res) => {
+  try {
+    if (!hasDatabase()) {
+      return res.json({ roomTypes: [] });
+    }
+    await ensureSchema();
+    const sql = getSql();
+    const rows = await sql`
+      SELECT id, slug, label, description, sort_order
+      FROM room_types
+      ORDER BY sort_order ASC, created_at ASC
+    `;
+    const roomTypes = rows.map((t: any) => ({
+      id: t.id,
+      slug: t.slug,
+      label: t.label,
+      description: t.description || '',
+      sortOrder: t.sort_order ?? 0,
+    }));
+    return res.json({ roomTypes });
+  } catch (error) {
+    console.error('Error loading room types:', error);
+    return res.status(500).json({ error: 'Error loading room types' });
+  }
+});
+
+// Create booking endpoint
+app.post('/api/reservas', async (req, res) => {
+  try {
+    const code = `RES-${Math.floor(100000 + Math.random() * 900000)}`;
+    const now = new Date().toISOString();
+    const body = req.body || {};
+
+    const booking = {
+      id: code,
+      bookingCode: code,
+      createdAt: now,
+      ...body,
+      status: body.status || 'confirmada',
+    };
+
+    if (hasDatabase()) {
+      await ensureSchema();
+      const sql = getSql();
+      await sql`
+        INSERT INTO bookings (
+          id, booking_code, room_id, room_title, check_in, check_out,
+          nights, adults, children, guests, extras,
+          room_total_clp, extras_total_clp, total_clp,
+          guest_name, guest_email, guest_phone, guest_country,
+          special_requests, status
+        )
+        VALUES (
+          ${code},
+          ${code},
+          ${String(body.selectedRoomId || body.roomId || '')},
+          ${String(body.roomTitle || '')},
+          ${String(body.checkIn || '')},
+          ${String(body.checkOut || '')},
+          ${Number(body.nights || 1)},
+          ${Number(body.adults || 2)},
+          ${Number(body.children || 0)},
+          ${Number(body.guests || 2)},
+          ${JSON.stringify(body.selectedExtras || body.extras || [])}::jsonb,
+          ${Number(body.roomTotal || 0)},
+          ${Number(body.extrasTotal || 0)},
+          ${Number(body.grandTotal || body.totalClp || 0)},
+          ${String(body.guestName || '')},
+          ${String(body.guestEmail || '')},
+          ${String(body.guestPhone || '')},
+          ${String(body.guestCountry || 'Chile')},
+          ${String(body.specialRequests || '')},
+          ${String(body.status || 'confirmada')}
+        )
+      `;
+    } else {
+      bookings.push(booking);
+    }
+
+    return res.status(201).json({ success: true, booking });
+  } catch (error) {
+    console.error('Error creating booking:', error);
+    return res.status(500).json({ success: false, error: 'Error al guardar la reserva' });
+  }
+});
+
+app.get('/api/reservas', async (_req, res) => {
+  try {
+    if (hasDatabase()) {
+      await ensureSchema();
+      const sql = getSql();
+      const rows = await sql`SELECT * FROM bookings ORDER BY created_at DESC LIMIT 200`;
+      return res.json({ bookings: rows });
+    }
+    return res.json({ bookings });
+  } catch (error) {
+    console.error('Error fetching bookings:', error);
+    return res.status(500).json({ error: 'Error al obtener reservas' });
+  }
 });
 
 async function startServer() {

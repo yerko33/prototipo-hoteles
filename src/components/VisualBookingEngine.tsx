@@ -8,8 +8,10 @@ import {
   ArrowLeft,
   Minus,
   Plus,
+  Check,
 } from 'lucide-react';
-import { ACCOMMODATIONS, EXTRA_EXPERIENCES } from '../data/mockData';
+import { EXTRA_EXPERIENCES } from '../data/mockData';
+import { useHotelCatalog } from '../hooks/useHotelCatalog';
 import { BookingState } from '../types';
 import { SafeImage } from './SafeImage';
 
@@ -34,6 +36,8 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
   isWidgetMode = false,
   onOpenFullEngine,
 }) => {
+  const { rooms } = useHotelCatalog();
+
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const nextDay = new Date();
@@ -45,7 +49,7 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
     adults: initialAdults,
     children: initialChildren,
     guests: initialAdults + initialChildren,
-    selectedRoomId: initialRoomId || ACCOMMODATIONS[0].id,
+    selectedRoomId: initialRoomId || rooms[0]?.id || '',
     selectedExtras: [],
     step: 1,
     guestName: '',
@@ -61,7 +65,7 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
   const totalGuests = state.adults + state.children;
 
   const selectedRoom =
-    ACCOMMODATIONS.find((r) => r.id === state.selectedRoomId) || ACCOMMODATIONS[0];
+    rooms.find((r) => r.id === state.selectedRoomId) || rooms[0];
 
   const start = new Date(state.checkIn);
   const end = new Date(state.checkOut);
@@ -95,10 +99,10 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
     const newTotal = safeAdults + safeChildren;
 
     setState((prev) => {
-      const currentRoom = ACCOMMODATIONS.find((r) => r.id === prev.selectedRoomId);
+      const currentRoom = rooms.find((r) => r.id === prev.selectedRoomId);
       let nextRoomId = prev.selectedRoomId;
       if (!currentRoom || currentRoom.maxGuests < newTotal) {
-        const firstCompatible = ACCOMMODATIONS.find((r) => r.maxGuests >= newTotal);
+        const firstCompatible = rooms.find((r) => r.maxGuests >= newTotal);
         if (firstCompatible) nextRoomId = firstCompatible.id;
       }
       return {
@@ -242,49 +246,101 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
   }
 
   const stepsMeta = [
-    { n: 1, label: '1. Fechas y Huéspedes' },
-    { n: 2, label: '2. Habitación' },
-    { n: 3, label: '3. Servicios Extra' },
-    { n: 4, label: '4. Datos Personales' },
+    { n: 1, short: 'Paso 01', label: 'Fechas y Huéspedes' },
+    { n: 2, short: 'Paso 02', label: 'Habitación' },
+    { n: 3, short: 'Paso 03', label: 'Experiencias Extra' },
+    { n: 4, short: 'Paso 04', label: 'Confirmación' },
   ];
+
+  const progressPercent = state.step >= 5 ? 100 : ((state.step - 1) / (stepsMeta.length - 1)) * 100;
 
   return (
     <div className="bg-white border border-[#2f4137]/15 shadow-sm overflow-hidden">
-      {/* Top 4-Step Progress Bar */}
-      <div className="bg-[#2f4137] text-white p-6 md:p-8 border-b border-[#d39364]/30">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Top 4-Step Editorial Progress Bar */}
+      <div className="bg-[#2f4137] text-white p-6 md:p-8 border-b border-[#d39364]/30 space-y-7">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div>
-            <h2 className="font-serif text-3xl text-white">
+            <span className="text-[11px] uppercase tracking-[0.24em] text-[#d39364] block mb-1">
+              Reserva Directa · Sin Intermediarios
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl text-white">
               Motor Visual de Reservas Directas
             </h2>
-            <p className="text-sm text-[#faf7f2]/80 mt-1">
-              Sigue los 4 pasos para configurar tu estadía con Desayuno Campesino Gourmet incluido.
-            </p>
+          </div>
+          <p className="text-xs sm:text-sm text-[#faf7f2]/75 max-w-md">
+            Desayuno Campesino Gourmet y acceso a senderos incluidos en tu estadía.
+          </p>
+        </div>
+
+        {/* Professional Stepper */}
+        <div className="relative pt-1">
+          {/* Connecting track on md+ */}
+          <div
+            aria-hidden="true"
+            className="hidden md:block absolute top-[22px] left-[12%] right-[12%] h-[2px] bg-[#faf7f2]/15"
+          >
+            <div
+              className="h-full bg-[#d39364] transition-all duration-500 ease-out"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.12em]">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 relative z-10">
             {stepsMeta.map((s) => {
               const isCurrent = state.step === s.n;
               const isCompleted = state.step > s.n;
+              const isClickable = isCompleted && state.step < 5;
+
               return (
                 <button
                   key={s.n}
                   type="button"
-                  disabled={state.step === 5 || s.n > state.step}
+                  disabled={!isClickable}
                   onClick={() => {
-                    if (s.n < state.step && state.step < 5) {
+                    if (isClickable) {
                       setState((prev) => ({ ...prev, step: s.n }));
                     }
                   }}
-                  className={`px-3.5 py-2 border whitespace-nowrap transition-colors ${
+                  className={`group flex md:flex-col items-center md:text-center gap-3 md:gap-2.5 p-2.5 md:p-1 rounded-sm transition-all ${
+                    isClickable ? 'cursor-pointer' : 'cursor-default'
+                  } ${
                     isCurrent
-                      ? 'bg-[#d39364] text-white border-[#d39364] font-medium'
-                      : isCompleted
-                      ? 'bg-[#faf7f2]/15 text-[#faf7f2] border-[#d39364]/50 cursor-pointer hover:bg-[#faf7f2]/25'
-                      : 'bg-transparent text-[#faf7f2]/55 border-[#faf7f2]/20 cursor-default'
+                      ? 'bg-[#faf7f2]/10 md:bg-transparent'
+                      : 'bg-transparent'
                   }`}
                 >
-                  {s.label}
+                  <span
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium shrink-0 transition-all duration-300 ${
+                      isCompleted
+                        ? 'bg-[#d39364] text-[#0e0e0e] shadow-md group-hover:scale-105'
+                        : isCurrent
+                        ? 'bg-[#d39364] text-white ring-4 ring-[#d39364]/25 shadow-lg'
+                        : 'bg-[#25342c] text-[#faf7f2]/55 border border-[#faf7f2]/25'
+                    }`}
+                  >
+                    {isCompleted ? <Check className="w-4 h-4 stroke-[2.5]" /> : `0${s.n}`}
+                  </span>
+
+                  <div className="text-left md:text-center min-w-0">
+                    <span
+                      className={`block text-[10px] uppercase tracking-[0.2em] ${
+                        isCurrent || isCompleted ? 'text-[#d39364]' : 'text-[#faf7f2]/45'
+                      }`}
+                    >
+                      {s.short}
+                    </span>
+                    <span
+                      className={`block text-xs sm:text-sm font-medium truncate transition-colors ${
+                        isCurrent
+                          ? 'text-white'
+                          : isCompleted
+                          ? 'text-[#faf7f2]/90 group-hover:text-[#d39364]'
+                          : 'text-[#faf7f2]/50'
+                      }`}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
                 </button>
               );
             })}
@@ -473,7 +529,7 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {ACCOMMODATIONS.map((room) => {
+              {rooms.map((room) => {
                 const isSelected = state.selectedRoomId === room.id;
                 const fitsGroup = room.maxGuests >= totalGuests;
 

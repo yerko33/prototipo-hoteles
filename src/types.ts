@@ -1,4 +1,12 @@
-export type RoomCategory = 'suite' | 'cabanas' | 'familiar' | 'premium';
+export type RoomCategory = 'suite' | 'cabanas' | 'familiar' | 'premium' | (string & {});
+
+export interface RoomType {
+  id: string;
+  slug: string;
+  label: string;
+  description?: string;
+  sortOrder?: number;
+}
 
 export interface Accommodation {
   id: string;
@@ -18,6 +26,7 @@ export interface Accommodation {
   badge?: string;
   images: string[];
   viewType: string;
+  available?: boolean;
 }
 
 export interface ExtraExperience {

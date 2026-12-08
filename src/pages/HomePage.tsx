@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   Wifi,
 } from 'lucide-react';
-import { ACCOMMODATIONS, SERVICES_LIST, TESTIMONIALS } from '../data/mockData';
+import { SERVICES_LIST, TESTIMONIALS } from '../data/mockData';
+import { useHotelCatalog } from '../hooks/useHotelCatalog';
 import { SafeImage } from '../components/SafeImage';
 import { IMAGES } from '../assets/images';
 import heroSanctuaryVideo from '../assets/videos/hero_sanctuary_loop.mp4';
@@ -53,7 +54,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
 
-  const [roomFilter, setRoomFilter] = useState<'all' | 'suite' | 'cabanas' | 'familiar' | 'premium'>('all');
+  const { rooms } = useHotelCatalog();
+  const [roomFilter, setRoomFilter] = useState<string>('all');
   const [testimonialIndex, setTestimonialIndex] = useState(0);
 
   const nights = Math.max(
@@ -61,12 +63,12 @@ export const HomePage: React.FC<HomePageProps> = ({
     Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / (1000 * 3600 * 24))
   );
   const compatibleRoom =
-    ACCOMMODATIONS.find((r) => r.maxGuests >= adults + children) || ACCOMMODATIONS[0];
+    rooms.find((r) => r.maxGuests >= adults + children) || rooms[0];
 
   const filteredRooms =
     roomFilter === 'all'
-      ? ACCOMMODATIONS.slice(0, 4)
-      : ACCOMMODATIONS.filter((r) => r.category === roomFilter);
+      ? rooms.slice(0, 4)
+      : rooms.filter((r) => r.category === roomFilter);
 
   const visibleTestimonials = [
     TESTIMONIALS[testimonialIndex % TESTIMONIALS.length],
