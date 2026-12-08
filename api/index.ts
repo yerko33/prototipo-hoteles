@@ -118,6 +118,17 @@ async function initSchemaAndSeed(): Promise<void> {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS room_units (
+      id TEXT PRIMARY KEY,
+      room_id TEXT NOT NULL,
+      unit_number TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'activa',
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE(room_id, unit_number)
+    )
+  `;
+
   const existingTypes = await sql`SELECT COUNT(*)::int AS count FROM room_types`;
   if ((existingTypes[0]?.count ?? 0) === 0) {
     const defaultTypes = [
@@ -325,6 +336,22 @@ async function initSchemaAndSeed(): Promise<void> {
       ON CONFLICT (email) DO NOTHING
     `;
   }
+
+  const existingUnits = await sql`SELECT COUNT(*)::int AS count FROM room_units`;
+  if ((existingUnits[0]?.count ?? 0) === 0) {
+    const allRooms = await sql`SELECT id FROM rooms ORDER BY created_at ASC`;
+    let unitSeq = 101;
+    for (const r of allRooms) {
+      for (let i = 0; i < 2; i++) {
+        const num = String(unitSeq++);
+        await sql`
+          INSERT INTO room_units (id, room_id, unit_number, status)
+          VALUES (${`unit-${r.id}-${num}`}, ${r.id}, ${num}, 'activa')
+          ON CONFLICT DO NOTHING
+        `;
+      }
+    }
+  }
 }
 
 const app = express();
@@ -372,32 +399,67 @@ app.post('/api/concierge', async (req, res) => {
   }
 });
 
-app.get('/api/rooms', async (_req, res) => {
+app.get('/api/rooms', async (req, res) => {
   try {
     if (!hasDatabase()) return res.json({ rooms: [] });
     await ensureSchema();
     const sql = getSql();
+    const checkIn = typeof req.query.checkIn === 'string' ? req.query.checkIn : '';
+    const checkOut = typeof req.query.checkOut === 'string' ? req.query.checkOut : '';
+
     const rows = await sql`SELECT * FROM rooms WHERE available = TRUE ORDER BY created_at ASC`;
-    const rooms = rows.map((r: any) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      category: r.category,
-      categoryLabel: r.category_label,
-      shortDesc: r.short_desc,
-      fullDesc: r.full_desc,
-      capacity: r.capacity,
-      maxGuests: r.max_guests,
-      sizeSqm: r.size_sqm,
-      bedType: r.bed_type,
-      priceClp: r.price_clp,
-      priceUsd: r.price_usd,
-      equipment: Array.isArray(r.equipment) ? r.equipment : [],
-      badge: r.badge || undefined,
-      images: Array.isArray(r.images) ? r.images : [],
-      viewType: r.view_type,
-      available: r.available,
-    }));
+    const unitCounts = await sql`
+      SELECT room_id, COUNT(*)::int AS active_units
+      FROM room_units
+      WHERE status = 'activa'
+      GROUP BY room_id
+    `;
+    const unitsMap = new Map<string, number>();
+    for (const u of unitCounts) {
+      unitsMap.set(u.room_id, Number(u.active_units || 0));
+    }
+
+    const bookedMap = new Map<string, number>();
+    if (checkIn && checkOut) {
+      const overlaps = await sql`
+        SELECT room_id, COUNT(*)::int AS booked_count
+        FROM bookings
+        WHERE status IN ('confirmada', 'pendiente', 'hospedado')
+          AND check_in < ${checkOut}
+          AND check_out > ${checkIn}
+        GROUP BY room_id
+      `;
+      for (const o of overlaps) {
+        bookedMap.set(o.room_id, Number(o.booked_count || 0));
+      }
+    }
+
+    const rooms = rows.map((r: any) => {
+      const totalActive = unitsMap.get(r.id) ?? 0;
+      const booked = bookedMap.get(r.id) ?? 0;
+      const availableCount = Math.max(0, totalActive - booked);
+      return {
+        id: r.id,
+        slug: r.slug,
+        title: r.title,
+        category: r.category,
+        categoryLabel: r.category_label,
+        shortDesc: r.short_desc,
+        fullDesc: r.full_desc,
+        capacity: r.capacity,
+        maxGuests: r.max_guests,
+        sizeSqm: r.size_sqm,
+        bedType: r.bed_type,
+        priceClp: r.price_clp,
+        priceUsd: r.price_usd,
+        equipment: Array.isArray(r.equipment) ? r.equipment : [],
+        badge: r.badge || undefined,
+        images: Array.isArray(r.images) ? r.images : [],
+        viewType: r.view_type,
+        available: r.available,
+        availableCount,
+      };
+    });
     return res.json({ rooms });
   } catch (error) {
     console.error('Error loading rooms:', error);
@@ -445,6 +507,37 @@ app.post('/api/reservas', async (req, res) => {
     if (hasDatabase()) {
       await ensureSchema();
       const sql = getSql();
+      const roomId = String(body.selectedRoomId || body.roomId || '');
+      const checkIn = String(body.checkIn || '');
+      const checkOut = String(body.checkOut || '');
+
+      if (roomId && checkIn && checkOut) {
+        const unitRow = await sql`
+          SELECT COUNT(*)::int AS active_units
+          FROM room_units
+          WHERE room_id = ${roomId} AND status = 'activa'
+        `;
+        const activeUnits = Number(unitRow[0]?.active_units ?? 0);
+
+        const overlapRow = await sql`
+          SELECT COUNT(*)::int AS booked_count
+          FROM bookings
+          WHERE room_id = ${roomId}
+            AND status IN ('confirmada', 'pendiente', 'hospedado')
+            AND check_in < ${checkOut}
+            AND check_out > ${checkIn}
+        `;
+        const bookedCount = Number(overlapRow[0]?.booked_count ?? 0);
+
+        if (activeUnits - bookedCount <= 0) {
+          return res.status(409).json({
+            success: false,
+            error:
+              'Lo sentimos, ya no quedan unidades disponibles de este alojamiento para las fechas seleccionadas.',
+          });
+        }
+      }
+
       await sql`
         INSERT INTO bookings (
           id, booking_code, room_id, room_title, check_in, check_out,
@@ -456,10 +549,10 @@ app.post('/api/reservas', async (req, res) => {
         VALUES (
           ${code},
           ${code},
-          ${String(body.selectedRoomId || body.roomId || '')},
+          ${roomId},
           ${String(body.roomTitle || '')},
-          ${String(body.checkIn || '')},
-          ${String(body.checkOut || '')},
+          ${checkIn},
+          ${checkOut},
           ${Number(body.nights || 1)},
           ${Number(body.adults || 2)},
           ${Number(body.children || 0)},

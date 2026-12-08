@@ -27,6 +27,7 @@ export interface Accommodation {
   images: string[];
   viewType: string;
   available?: boolean;
+  availableCount?: number;
 }
 
 export interface ExtraExperience {

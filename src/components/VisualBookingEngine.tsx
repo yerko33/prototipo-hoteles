@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calendar,
   Users,
@@ -60,12 +60,54 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
   });
 
   const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState<any | null>(null);
+  const [datedRooms, setDatedRooms] = useState(rooms);
+  const [loadingAvailability, setLoadingAvailability] = useState(false);
+
+  useEffect(() => {
+    setDatedRooms(rooms);
+  }, [rooms]);
+
+  useEffect(() => {
+    if (!state.checkIn || !state.checkOut) return;
+    let cancelled = false;
+    setLoadingAvailability(true);
+    fetch(`/api/rooms?checkIn=${encodeURIComponent(state.checkIn)}&checkOut=${encodeURIComponent(state.checkOut)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.rooms?.length) return;
+        setDatedRooms(data.rooms);
+        setState((prev) => {
+          const validRooms = data.rooms.filter(
+            (r: any) => r.availableCount === undefined || r.availableCount > 0
+          );
+          const current = validRooms.find((r: any) => r.id === prev.selectedRoomId);
+          if (!current && validRooms.length > 0) {
+            const compat =
+              validRooms.find((r: any) => r.maxGuests >= prev.adults + prev.children) || validRooms[0];
+            return { ...prev, selectedRoomId: compat.id };
+          }
+          return prev;
+        });
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (!cancelled) setLoadingAvailability(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.checkIn, state.checkOut]);
+
+  const availableRooms = datedRooms.filter(
+    (r) => r.availableCount === undefined || r.availableCount > 0
+  );
 
   const totalGuests = state.adults + state.children;
 
   const selectedRoom =
-    rooms.find((r) => r.id === state.selectedRoomId) || rooms[0];
+    availableRooms.find((r) => r.id === state.selectedRoomId) || availableRooms[0] || rooms[0];
 
   const start = new Date(state.checkIn);
   const end = new Date(state.checkOut);
@@ -129,6 +171,7 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
     if (!state.guestName || !state.guestEmail) return;
 
     setSubmitting(true);
+    setBookingError('');
     try {
       const payload = {
         ...state,
@@ -139,7 +182,7 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
         roomTotal,
         extrasTotal,
         grandTotal,
-        status: 'Confirmada Directa Web',
+        status: 'confirmada',
       };
 
       const resp = await fetch('/api/reservas', {
@@ -148,21 +191,15 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
         body: JSON.stringify(payload),
       });
       const data = await resp.json();
+      if (!resp.ok) {
+        setBookingError(data.error || 'No fue posible confirmar la reserva para estas fechas.');
+        return;
+      }
       setConfirmedBooking(data.booking || payload);
       onBookingSuccess(data.booking || payload);
       setState((prev) => ({ ...prev, step: 5 }));
     } catch {
-      const mockBooking = {
-        id: `RES-${Math.floor(100000 + Math.random() * 900000)}`,
-        createdAt: new Date().toISOString(),
-        ...state,
-        guests: totalGuests,
-        roomTitle: selectedRoom.title,
-        nights,
-        grandTotal,
-      };
-      setConfirmedBooking(mockBooking);
-      setState((prev) => ({ ...prev, step: 5 }));
+      setBookingError('Error de conexión al guardar la reserva. Intenta nuevamente.');
     } finally {
       setSubmitting(false);
     }
@@ -528,8 +565,29 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
               </button>
             </div>
 
+            {loadingAvailability ? (
+              <div className="bg-[#faf7f2] border border-[#2f4137]/15 p-10 text-center text-sm text-[#5a7666]">
+                Verificando disponibilidad real para las fechas seleccionadas...
+              </div>
+            ) : availableRooms.length === 0 ? (
+              <div className="bg-[#f7eee3] border border-[#d39364]/40 p-10 text-center space-y-3">
+                <h4 className="font-serif text-2xl text-[#2f4137]">
+                  Sin disponibilidad para estas fechas
+                </h4>
+                <p className="text-sm text-[#5a7666] max-w-md mx-auto">
+                  Todas nuestras habitaciones y cabañas están reservadas entre el {state.checkIn} y el {state.checkOut}. Prueba seleccionando otro rango de fechas.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setState((prev) => ({ ...prev, step: 1 }))}
+                  className="resort-btn-primary mt-2"
+                >
+                  Cambiar Fechas
+                </button>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {rooms.map((room) => {
+              {availableRooms.map((room) => {
                 const isSelected = state.selectedRoomId === room.id;
                 const fitsGroup = room.maxGuests >= totalGuests;
 
@@ -611,6 +669,7 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
                 );
               })}
             </div>
+            )}
 
             <div className="bg-[#f7eee3] p-6 border border-[#2f4137]/15 flex flex-col sm:flex-row justify-between items-center gap-4">
               <div>
@@ -632,8 +691,9 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={availableRooms.length === 0}
                   onClick={() => setState((prev) => ({ ...prev, step: 3 }))}
-                  className="resort-btn-primary flex-1 sm:flex-initial"
+                  className="resort-btn-primary flex-1 sm:flex-initial disabled:opacity-50"
                 >
                   <span>Continuar a Servicios Extra</span>
                   <ArrowRight className="w-4 h-4" />
@@ -831,6 +891,12 @@ export const VisualBookingEngine: React.FC<VisualBookingEngineProps> = ({
                 />
               </div>
             </div>
+
+            {bookingError && (
+              <div className="bg-red-50 border border-red-300 text-red-800 px-5 py-4 text-sm">
+                {bookingError}
+              </div>
+            )}
 
             {/* Resume Card */}
             <div className="bg-[#2f4137] text-white p-8 flex flex-col md:flex-row justify-between items-center gap-6 border border-[#d39364]/40">
