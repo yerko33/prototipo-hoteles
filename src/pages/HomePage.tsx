@@ -14,6 +14,7 @@ import {
 import { ACCOMMODATIONS, SERVICES_LIST, TESTIMONIALS } from '../data/mockData';
 import { SafeImage } from '../components/SafeImage';
 import { IMAGES } from '../assets/images';
+import heroSanctuaryVideo from '../assets/videos/hero_sanctuary_loop.mp4';
 
 interface HomePageProps {
   onNavigate: (path: string, hash?: string) => void;
@@ -84,48 +85,19 @@ export const HomePage: React.FC<HomePageProps> = ({
     <div className="bg-[#faf7f2] text-[#2f4137]">
       {/* 1. HERO BANNER (Resort 128 Full-Viewport + Bottom Translucent Glass Booking Bar) */}
       <section className="relative min-h-[calc(100vh-76px)] flex flex-col justify-between items-center pt-16 sm:pt-24 pb-12 overflow-hidden">
-        {/* Background Media with Cinematic Ken Burns Motion */}
+        {/* Background Video Media */}
         <div className="absolute inset-0 z-0 overflow-hidden">
-          <motion.div
-            initial={{ scale: 1.02, x: '0%', y: '0%' }}
-            animate={{
-              scale: [1.02, 1.1, 1.05],
-              x: ['0%', '-1.5%', '1%'],
-              y: ['0%', '-1%', '0.5%'],
-            }}
-            transition={{
-              duration: 26,
-              repeat: Infinity,
-              repeatType: 'reverse',
-              ease: 'easeInOut',
-            }}
-            className="w-full h-full will-change-transform"
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster={IMAGES.heroResortSanctuary}
+            aria-label="Hotel Boutique & Cabañas Premium Nativa"
+            className="w-full h-full object-cover object-center"
           >
-            <SafeImage
-              src={IMAGES.heroResortSanctuary}
-              alt="Hotel Boutique & Cabañas Premium Nativa"
-              className="w-full h-full object-cover object-center"
-            />
-          </motion.div>
-
-          {/* Subtle drifting atmospheric mist / golden light */}
-          <motion.div
-            aria-hidden="true"
-            animate={{
-              opacity: [0.16, 0.3, 0.18],
-              x: ['-4%', '4%', '-4%'],
-            }}
-            transition={{
-              duration: 18,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(ellipse 75% 55% at 50% 42%, rgba(211,147,100,0.22) 0%, rgba(250,247,242,0.06) 45%, transparent 75%)',
-            }}
-          />
+            <source src={heroSanctuaryVideo} type="video/mp4" />
+          </video>
 
           <div
             className="absolute inset-0"
