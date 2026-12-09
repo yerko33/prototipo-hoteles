@@ -325,16 +325,22 @@ async function initSchemaAndSeed(): Promise<void> {
 
   const existingUsers = await sql`SELECT COUNT(*)::int AS count FROM admin_users`;
   if ((existingUsers[0]?.count ?? 0) === 0) {
-    const adminHash = hashPassword('AdminNativa2026!');
-    const recepHash = hashPassword('RecepcionNativa2026!');
-
-    await sql`
-      INSERT INTO admin_users (id, name, email, password_hash, role, active)
-      VALUES
-        ('usr-admin-1', 'Administrador Nativa', 'admin@nativahotel.cl', ${adminHash}, 'admin', TRUE),
-        ('usr-recep-1', 'Recepción Nativa', 'recepcion@nativahotel.cl', ${recepHash}, 'receptionist', TRUE)
-      ON CONFLICT (email) DO NOTHING
-    `;
+    const adminPass = process.env.INITIAL_ADMIN_PASSWORD;
+    const recepPass = process.env.INITIAL_RECEPTIONIST_PASSWORD;
+    if (adminPass) {
+      await sql`
+        INSERT INTO admin_users (id, name, email, password_hash, role, active)
+        VALUES ('usr-admin-1', 'Administrador Nativa', 'admin@nativahotel.cl', ${hashPassword(adminPass)}, 'admin', TRUE)
+        ON CONFLICT (email) DO NOTHING
+      `;
+    }
+    if (recepPass) {
+      await sql`
+        INSERT INTO admin_users (id, name, email, password_hash, role, active)
+        VALUES ('usr-recep-1', 'Recepción Nativa', 'recepcion@nativahotel.cl', ${hashPassword(recepPass)}, 'receptionist', TRUE)
+        ON CONFLICT (email) DO NOTHING
+      `;
+    }
   }
 
   const existingUnits = await sql`SELECT COUNT(*)::int AS count FROM room_units`;
@@ -355,17 +361,54 @@ async function initSchemaAndSeed(): Promise<void> {
 }
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 const memoryBookings: any[] = [];
 
+const EXTRA_PRICES_CLP: Record<string, number> = {
+  'hot-tub': 45000,
+  'massage-duo': 85000,
+  'dinner-wine': 68000,
+  'trekking-guide': 35000,
+};
+
+const conciergeRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkConciergeRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = conciergeRateMap.get(ip);
+  if (!entry || entry.resetAt < now) {
+    conciergeRateMap.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (entry.count >= 15) return false;
+  entry.count += 1;
+  return true;
+}
+
 app.post('/api/concierge', async (req, res) => {
   try {
-    const { message } = req.body;
+    const clientIp =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    if (!checkConciergeRateLimit(clientIp)) {
+      return res.status(429).json({
+        reply: 'Has enviado muchas consultas seguidas. Por favor espera un minuto e intenta nuevamente.',
+      });
+    }
+
+    const rawMessage = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (!rawMessage || rawMessage.length > 500) {
+      return res.status(400).json({
+        reply: 'Por favor escribe una consulta de hasta 500 caracteres.',
+      });
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-      const lower = (message || '').toLowerCase();
+      const lower = rawMessage.toLowerCase();
       let reply =
         '¡Hola! Soy Nativa, el concierge virtual del Hotel Boutique & Cabañas Premium. Te recomiendo reservar directamente en nuestra web para obtener el mejor precio garantizado y desayuno campesino gourmet de regalo.';
       if (lower.includes('familia') || lower.includes('niños') || lower.includes('4') || lower.includes('5')) {
@@ -385,10 +428,13 @@ app.post('/api/concierge', async (req, res) => {
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const prompt = `Eres "Nativa", la Concierge Virtual e Inteligente de "Hotel Boutique & Cabañas Premium del Bosque". Responde amablemente en máximo 3 párrafos cortos sobre la consulta: "${message}"`;
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: prompt,
+      contents: rawMessage,
+      config: {
+        systemInstruction:
+          'Eres "Nativa", la Concierge Virtual e Inteligente de "Hotel Boutique & Cabañas Premium del Bosque". Responde amablemente en español, en máximo 3 párrafos cortos, solo sobre consultas del hotel, reservas, cabañas y turismo local.',
+      },
     });
     return res.json({ reply: response.text });
   } catch (error) {
@@ -493,52 +539,81 @@ app.get('/api/room-types', async (_req, res) => {
 
 app.post('/api/reservas', async (req, res) => {
   try {
-    const code = `RES-${Math.floor(100000 + Math.random() * 900000)}`;
-    const now = new Date().toISOString();
     const body = req.body || {};
-    const booking = {
-      id: code,
-      bookingCode: code,
-      createdAt: now,
-      ...body,
-      status: body.status || 'confirmada',
-    };
+    const roomId = String(body.selectedRoomId || body.roomId || '').trim();
+    const checkIn = String(body.checkIn || '').trim();
+    const checkOut = String(body.checkOut || '').trim();
+    const guestName = String(body.guestName || '').trim();
+    const guestEmail = String(body.guestEmail || '').trim();
+    const guestPhone = String(body.guestPhone || '').trim();
+    const guestCountry = String(body.guestCountry || 'Chile').trim();
+    const specialRequests = String(body.specialRequests || '').trim().slice(0, 1000);
+
+    const isoDateRe = /^\d{4}-\d{2}-\d{2}$/;
+    if (!roomId || !isoDateRe.test(checkIn) || !isoDateRe.test(checkOut)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Debes indicar habitación y fechas válidas (YYYY-MM-DD).',
+      });
+    }
+
+    const startMs = Date.parse(`${checkIn}T00:00:00Z`);
+    const endMs = Date.parse(`${checkOut}T00:00:00Z`);
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+      return res.status(400).json({
+        success: false,
+        error: 'La fecha de salida debe ser posterior a la fecha de llegada.',
+      });
+    }
+
+    const nights = Math.min(90, Math.max(1, Math.round((endMs - startMs) / 86_400_000)));
+    const adults = Math.max(1, Math.min(16, Number(body.adults || 2)));
+    const children = Math.max(0, Math.min(16, Number(body.children || 0)));
+    const guests = adults + children;
+
+    if (!guestName || !guestEmail || !guestEmail.includes('@')) {
+      return res.status(400).json({
+        success: false,
+        error: 'Nombre completo y correo electrónico válido son obligatorios.',
+      });
+    }
+
+    const selectedExtras: string[] = Array.isArray(body.selectedExtras)
+      ? body.selectedExtras.filter((x: unknown) => typeof x === 'string' && x in EXTRA_PRICES_CLP)
+      : [];
+    const extrasTotal = selectedExtras.reduce((sum, id) => sum + (EXTRA_PRICES_CLP[id] || 0), 0);
+
+    const code = `RES-${crypto.randomInt(100000, 1000000)}`;
+    const now = new Date().toISOString();
 
     if (hasDatabase()) {
       await ensureSchema();
       const sql = getSql();
-      const roomId = String(body.selectedRoomId || body.roomId || '');
-      const checkIn = String(body.checkIn || '');
-      const checkOut = String(body.checkOut || '');
 
-      if (roomId && checkIn && checkOut) {
-        const unitRow = await sql`
-          SELECT COUNT(*)::int AS active_units
-          FROM room_units
-          WHERE room_id = ${roomId} AND status = 'activa'
-        `;
-        const activeUnits = Number(unitRow[0]?.active_units ?? 0);
-
-        const overlapRow = await sql`
-          SELECT COUNT(*)::int AS booked_count
-          FROM bookings
-          WHERE room_id = ${roomId}
-            AND status IN ('confirmada', 'pendiente', 'hospedado')
-            AND check_in < ${checkOut}
-            AND check_out > ${checkIn}
-        `;
-        const bookedCount = Number(overlapRow[0]?.booked_count ?? 0);
-
-        if (activeUnits - bookedCount <= 0) {
-          return res.status(409).json({
-            success: false,
-            error:
-              'Lo sentimos, ya no quedan unidades disponibles de este alojamiento para las fechas seleccionadas.',
-          });
-        }
+      const roomRows = await sql`
+        SELECT id, title, price_clp, max_guests
+        FROM rooms
+        WHERE id = ${roomId} AND available = TRUE
+        LIMIT 1
+      `;
+      const room = roomRows[0];
+      if (!room) {
+        return res.status(404).json({
+          success: false,
+          error: 'La habitación seleccionada no está disponible.',
+        });
+      }
+      if (guests > Number(room.max_guests)) {
+        return res.status(400).json({
+          success: false,
+          error: `La capacidad máxima de ${room.title} es de ${room.max_guests} personas.`,
+        });
       }
 
-      await sql`
+      const roomTotal = Number(room.price_clp) * nights;
+      const grandTotal = roomTotal + extrasTotal;
+
+      const inserted = await sql`
         INSERT INTO bookings (
           id, booking_code, room_id, room_title, check_in, check_out,
           nights, adults, children, guests, extras,
@@ -546,52 +621,78 @@ app.post('/api/reservas', async (req, res) => {
           guest_name, guest_email, guest_phone, guest_country,
           special_requests, status
         )
-        VALUES (
+        SELECT
           ${code},
           ${code},
-          ${roomId},
-          ${String(body.roomTitle || '')},
+          ${room.id},
+          ${room.title},
           ${checkIn},
           ${checkOut},
-          ${Number(body.nights || 1)},
-          ${Number(body.adults || 2)},
-          ${Number(body.children || 0)},
-          ${Number(body.guests || 2)},
-          ${JSON.stringify(body.selectedExtras || body.extras || [])}::jsonb,
-          ${Number(body.roomTotal || 0)},
-          ${Number(body.extrasTotal || 0)},
-          ${Number(body.grandTotal || body.totalClp || 0)},
-          ${String(body.guestName || '')},
-          ${String(body.guestEmail || '')},
-          ${String(body.guestPhone || '')},
-          ${String(body.guestCountry || 'Chile')},
-          ${String(body.specialRequests || '')},
-          ${String(body.status || 'confirmada')}
-        )
+          ${nights},
+          ${adults},
+          ${children},
+          ${guests},
+          ${JSON.stringify(selectedExtras)}::jsonb,
+          ${roomTotal},
+          ${extrasTotal},
+          ${grandTotal},
+          ${guestName},
+          ${guestEmail},
+          ${guestPhone},
+          ${guestCountry},
+          ${specialRequests},
+          'confirmada'
+        WHERE (
+          (SELECT COUNT(*)::int FROM room_units WHERE room_id = ${room.id} AND status = 'activa')
+          -
+          (SELECT COUNT(*)::int FROM bookings WHERE room_id = ${room.id} AND status IN ('confirmada', 'pendiente', 'hospedado') AND check_in < ${checkOut} AND check_out > ${checkIn})
+        ) > 0
+        RETURNING id, booking_code, room_id, room_title, check_in, check_out, nights, adults, children, guests, total_clp, status, created_at
       `;
-    } else {
-      memoryBookings.push(booking);
+
+      if (!inserted[0]) {
+        return res.status(409).json({
+          success: false,
+          error:
+            'Lo sentimos, ya no quedan unidades disponibles de este alojamiento para las fechas seleccionadas.',
+        });
+      }
+
+      return res.status(201).json({
+        success: true,
+        booking: {
+          id: inserted[0].id,
+          bookingCode: inserted[0].booking_code,
+          roomTitle: inserted[0].room_title,
+          checkIn: inserted[0].check_in,
+          checkOut: inserted[0].check_out,
+          nights: inserted[0].nights,
+          guests: inserted[0].guests,
+          grandTotal: inserted[0].total_clp,
+          status: inserted[0].status,
+          createdAt: inserted[0].created_at,
+        },
+      });
     }
 
-    return res.status(201).json({ success: true, booking });
+    const fallbackBooking = {
+      id: code,
+      bookingCode: code,
+      createdAt: now,
+      roomId,
+      roomTitle: String(body.roomTitle || ''),
+      checkIn,
+      checkOut,
+      nights,
+      guests,
+      grandTotal: 0,
+      status: 'confirmada',
+    };
+    memoryBookings.push(fallbackBooking);
+    return res.status(201).json({ success: true, booking: fallbackBooking });
   } catch (error) {
     console.error('Error creating booking:', error);
     return res.status(500).json({ success: false, error: 'Error al guardar la reserva' });
-  }
-});
-
-app.get('/api/reservas', async (_req, res) => {
-  try {
-    if (hasDatabase()) {
-      await ensureSchema();
-      const sql = getSql();
-      const rows = await sql`SELECT * FROM bookings ORDER BY created_at DESC LIMIT 200`;
-      return res.json({ bookings: rows });
-    }
-    return res.json({ bookings: memoryBookings });
-  } catch (error) {
-    console.error('Error fetching bookings:', error);
-    return res.status(500).json({ error: 'Error al obtener reservas' });
   }
 });
 
