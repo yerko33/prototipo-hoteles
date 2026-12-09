@@ -567,8 +567,8 @@ app.post('/api/reservas', async (req, res) => {
     }
 
     const nights = Math.min(90, Math.max(1, Math.round((endMs - startMs) / 86_400_000)));
-    const adults = Math.max(1, Math.min(16, Number(body.adults || 2)));
-    const children = Math.max(0, Math.min(16, Number(body.children || 0)));
+    const adults = Math.max(1, Math.min(16, Math.floor(Number(body.adults)) || 2));
+    const children = Math.max(0, Math.min(16, Math.floor(Number(body.children)) || 0));
     const guests = adults + children;
 
     if (!guestName || !guestEmail || !guestEmail.includes('@')) {
